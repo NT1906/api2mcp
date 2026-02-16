@@ -1,0 +1,382 @@
+openapi: "3.0.2"
+info:
+  title: Petstore API
+  version: "1.0.0"
+  description: |
+    A sample Pet Store API that demonstrates various OpenAPI features.
+    This API allows you to manage pets, orders, and users in the pet store.
+    For more information, visit our documentation at https://example.com/docs.
+servers:
+  - url: https://petstore.example.com/api/v1
+
+tags:
+  - name: pets
+    description: Everything about your Pets
+  - name: store
+    description: Access to Petstore orders
+  - name: user
+    description: Operations about user
+
+paths:
+  /pets:
+    get:
+      tags: [pets]
+      operationId: listPets
+      summary: List all pets in the store
+      description: |
+        This endpoint returns a paginated list of all pets available in the store.
+        You can filter by status and use limit/offset for pagination.
+        Note: This API uses cursor-based pagination internally.
+      parameters:
+        - name: status
+          in: query
+          description: Filter by pet status
+          schema:
+            type: string
+            enum: [available, pending, sold]
+        - name: limit
+          in: query
+          description: Maximum number of pets to return
+          schema:
+            type: integer
+            default: 20
+        - name: offset
+          in: query
+          description: Number of pets to skip
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: A list of pets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Pet"
+    post:
+      tags: [pets]
+      operationId: createPet
+      summary: Add a new pet to the store
+      description: This endpoint allows you to add a new pet to the store inventory.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, species]
+              properties:
+                name:
+                  type: string
+                  description: Name of the pet
+                species:
+                  type: string
+                  description: Species of the pet
+                status:
+                  type: string
+                  enum: [available, pending, sold]
+                  description: Availability status
+                tags:
+                  type: array
+                  items:
+                    type: string
+                  description: Tags for categorization
+      responses:
+        "201":
+          description: Pet created successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pet"
+
+  /pets/{petId}:
+    get:
+      tags: [pets]
+      operationId: getPetById
+      summary: Find pet by ID
+      description: Returns a single pet by its unique identifier.
+      parameters:
+        - name: petId
+          in: path
+          required: true
+          description: ID of the pet to retrieve
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: A single pet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pet"
+        "404":
+          description: Pet not found
+    put:
+      tags: [pets]
+      operationId: updatePet
+      summary: Update an existing pet
+      description: Updates a pet's information in the store. All fields are optional.
+      parameters:
+        - name: petId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                species:
+                  type: string
+                status:
+                  type: string
+                  enum: [available, pending, sold]
+      responses:
+        "200":
+          description: Pet updated
+    delete:
+      tags: [pets]
+      operationId: deletePet
+      summary: <b>Delete</b> a pet from the store
+      description: |
+        This method permanently removes a pet from the store.
+        Warning: This action cannot be undone!
+        See also: PUT /pets/{petId} for updating instead.
+      parameters:
+        - name: petId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Pet deleted
+
+  /pets/{petId}/photos:
+    post:
+      tags: [pets]
+      operationId: uploadPetPhoto
+      summary: Upload a photo for a pet
+      parameters:
+        - name: petId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url:
+                  type: string
+                  description: URL of the photo
+                caption:
+                  type: string
+                  description: Caption for the photo
+      responses:
+        "201":
+          description: Photo uploaded
+
+  /store/inventory:
+    get:
+      tags: [store]
+      operationId: getInventory
+      summary: Returns pet inventories by status
+      description: Returns a map of status codes to quantities
+      responses:
+        "200":
+          description: Inventory map
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: integer
+
+  /store/orders:
+    post:
+      tags: [store]
+      operationId: placeOrder
+      summary: Place an order for a pet
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [petId, quantity]
+              properties:
+                petId:
+                  type: integer
+                quantity:
+                  type: integer
+                shipDate:
+                  type: string
+                  format: date-time
+      responses:
+        "201":
+          description: Order placed
+
+  /store/orders/{orderId}:
+    get:
+      tags: [store]
+      operationId: getOrderById
+      summary: Find purchase order by ID
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Order details
+    delete:
+      tags: [store]
+      operationId: deleteOrder
+      summary: Delete purchase order by ID
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Order deleted
+
+  /users:
+    post:
+      tags: [user]
+      operationId: createUser
+      summary: Create a new user
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, email]
+              properties:
+                username:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                firstName:
+                  type: string
+                lastName:
+                  type: string
+      responses:
+        "201":
+          description: User created
+
+  /users/{username}:
+    get:
+      tags: [user]
+      operationId: getUserByName
+      summary: Get user by username
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: User details
+    put:
+      tags: [user]
+      operationId: updateUser
+      summary: Update user
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                firstName:
+                  type: string
+                lastName:
+                  type: string
+      responses:
+        "200":
+          description: User updated
+    delete:
+      tags: [user]
+      operationId: deleteUser
+      summary: Delete user
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: User deleted
+
+  /health:
+    get:
+      operationId: healthCheck
+      summary: Health check endpoint
+      responses:
+        "200":
+          description: Service is healthy
+
+  /metrics:
+    get:
+      operationId: getMetrics
+      summary: Prometheus metrics
+      deprecated: true
+      responses:
+        "200":
+          description: Metrics data
+
+components:
+  schemas:
+    Pet:
+      type: object
+      required: [id, name, species]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        species:
+          type: string
+        status:
+          type: string
+          enum: [available, pending, sold]
+        tags:
+          type: array
+          items:
+            type: string
+
+  securitySchemes:
+    api_key:
+      type: apiKey
+      name: X-API-Key
+      in: header
+    bearer_auth:
+      type: http
+      scheme: bearer
+
+security:
+  - api_key: []
