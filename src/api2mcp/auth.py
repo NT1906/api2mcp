@@ -13,8 +13,7 @@ def detect_auth(analysis: SpecAnalysis) -> SpecAnalysis:
     generates scaffolding configuration.
     """
     for scheme in analysis.auth_schemes:
-        if not scheme.env_var:
-            scheme.env_var = _suggest_env_var(scheme, analysis.title)
+        scheme.env_var = _suggest_env_var(scheme, analysis.title)
     return analysis
 
 
